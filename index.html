@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<!--
+  PRP Rehab Tracker — single-file mobile-first web app.
+
+  DEPLOY TO GITHUB PAGES:
+    1. Create a new GitHub repo (e.g. rehab-tracker).
+    2. Push this index.html to the main branch root:
+         git init
+         git add index.html
+         git commit -m "Initial commit"
+         git branch -M main
+         git remote add origin git@github.com:<user>/rehab-tracker.git
+         git push -u origin main
+    3. In the repo on GitHub: Settings > Pages.
+    4. Source: "Deploy from a branch", Branch: "main", Folder: "/ (root)". Save.
+    5. After ~1 minute the site is live at https://<user>.github.io/rehab-tracker/
+
+  No build tools, no frameworks, no external requests. Open this file directly
+  in any modern browser or serve it from any static host.
+-->
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f0f0f" />
+  <title>PRP Rehab Tracker</title>
+  <style>
+    :root {
+      --bg: #0f0f0f;
+      --bg-card: #1a1a1a;
+      --bg-row: #161616;
+      --border: #262626;
+      --text: #ececec;
+      --muted: #8a8a8a;
+      --accent: #4ade80;
+      --accent-dim: #2f6b48;
+      --warn: #fbbf24;
+      --danger: #f87171;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      font-size: 16px;
+      line-height: 1.4;
+      -webkit-font-smoothing: antialiased;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    }
+
+    .container {
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 16px 14px 80px;
+    }
+
+    /* ---- Header ---- */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    header h1 {
+      font-size: 18px;
+      letter-spacing: 0.5px;
+      margin: 0;
+      font-weight: 600;
+    }
+    .settings-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      width: 38px; height: 38px;
+      border-radius: 8px;
+      font-size: 18px;
+      cursor: pointer;
+    }
+    .settings-btn:active { background: var(--bg-card); }
+
+    /* ---- Status card ---- */
+    .status-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 14px 12px;
+      margin-bottom: 12px;
+    }
+    .date {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .phase-line {
+      font-size: 18px;
+      font-weight: 600;
+      margin-bottom: 2px;
+    }
+    .week-line {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    .progress-bar {
+      width: 100%;
+      height: 6px;
+      background: #262626;
+      border-radius: 3px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      width: 0;
+      height: 100%;
+      background: var(--accent);
+      border-radius: 3px;
+      transition: width 200ms ease;
+    }
+
+    /* ---- Phase transition banner ---- */
+    .phase-banner {
+      background: rgba(74, 222, 128, 0.08);
+      border: 1px solid var(--accent-dim);
+      color: var(--accent);
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 14px;
+      margin-bottom: 12px;
+    }
+    .phase-banner b { color: var(--text); font-weight: 600; }
+    .phase-banner-desc {
+      color: var(--muted);
+      font-size: 13px;
+      margin-top: 2px;
+    }
+
+    /* ---- Today's progress count ---- */
+    .progress-count {
+      font-size: 14px;
+      color: var(--muted);
+      margin: 14px 2px 6px;
+    }
+    .progress-count b { color: var(--text); }
+
+    /* ---- Category headers ---- */
+    .category-header {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin: 22px 2px 8px;
+      padding-bottom: 4px;
+      border-bottom: 1px solid var(--border);
+    }
+    .category-header.maintenance { color: var(--warn); }
+
+    /* ---- Exercise row ---- */
+    .exercise {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      background: var(--bg-row);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 8px;
+      min-height: 44px;
+      cursor: pointer;
+      transition: opacity 150ms ease;
+    }
+    .exercise.done {
+      opacity: 0.4;
+    }
+    .exercise.done .ex-name {
+      text-decoration: line-through;
+    }
+
+    .ex-check {
+      flex: 0 0 22px;
+      width: 22px;
+      height: 22px;
+      margin-top: 1px;
+      border: 2px solid #555;
+      border-radius: 6px;
+      background: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 150ms ease, border-color 150ms ease;
+    }
+    .exercise.done .ex-check {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+    .ex-check svg { display: none; }
+    .exercise.done .ex-check svg { display: block; }
+
+    .ex-body { flex: 1; min-width: 0; }
+    .ex-name {
+      font-weight: 600;
+      font-size: 15px;
+      line-height: 1.3;
+    }
+    .ex-sets {
+      color: var(--muted);
+      font-size: 13px;
+      margin-top: 2px;
+    }
+    .ex-note {
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 6px;
+      line-height: 1.4;
+    }
+
+    .ex-video {
+      flex: 0 0 36px;
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+      text-decoration: none;
+      transition: color 120ms ease, border-color 120ms ease;
+    }
+    .ex-video:hover, .ex-video:active {
+      color: var(--accent);
+      border-color: var(--accent-dim);
+    }
+    .ex-video svg { width: 16px; height: 16px; fill: currentColor; }
+
+    /* ---- Settings modal ---- */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-overlay[hidden] { display: none; }
+    .modal {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      width: 100%;
+      max-width: 360px;
+    }
+    .modal h2 {
+      margin: 0 0 14px;
+      font-size: 17px;
+      font-weight: 600;
+    }
+    .modal label {
+      display: block;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .modal input[type="date"] {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 16px;
+      font-family: inherit;
+      color-scheme: dark;
+    }
+    .modal-help {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+    .modal-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 18px;
+    }
+    .modal button {
+      flex: 1;
+      padding: 12px;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+    }
+    .modal button.primary {
+      background: var(--accent);
+      color: #0a0a0a;
+      border-color: var(--accent);
+    }
+
+    .footer-note {
+      text-align: center;
+      color: var(--muted);
+      font-size: 11px;
+      margin-top: 24px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>PRP REHAB</h1>
+      <button class="settings-btn" id="settings-btn" aria-label="Settings">⚙</button>
+    </header>
+
+    <div class="status-card">
+      <div class="date" id="today-date"></div>
+      <div class="phase-line" id="phase-line"></div>
+      <div class="week-line" id="week-line"></div>
+      <div class="progress-bar"><div class="progress-fill" id="week-fill"></div></div>
+    </div>
+
+    <div class="phase-banner" id="phase-banner" hidden></div>
+
+    <div class="progress-count" id="progress-count" hidden></div>
+
+    <main id="exercise-list"></main>
+
+    <div class="footer-note">Tap a row to check it off. Progress resets each calendar day.</div>
+  </div>
+
+  <div class="modal-overlay" id="settings-modal" hidden>
+    <div class="modal">
+      <h2>Program start date</h2>
+      <label for="start-date-input">Day 1 of the program</label>
+      <input type="date" id="start-date-input" />
+      <div class="modal-help">Changing this only updates which phase is shown today. Daily check-off history is kept by calendar date and is not affected.</div>
+      <div class="modal-actions">
+        <button id="cancel-settings">Cancel</button>
+        <button id="save-settings" class="primary">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  /* =========================================================================
+     PRP REHAB TRACKER
+     -------------------------------------------------------------------------
+     Phase calculation:
+       day 1 = start date (daysSinceStart == 0)
+       week  = floor(daysSinceStart / 7) + 1
+       Phase 1:  days  1- 28  (weeks 1-4)          — Isometrics + Foundation
+       Phase 2:  days 29- 56  (weeks 5-8)          — Progressive Load + Hinge
+       Phase 3:  days 57-112  (weeks 9-16)         — HSR + Eccentrics
+       Phase 4:  days113-140  (weeks 17-20)        — Power + Plyo + Run Prep
+       Phase 5:  day 141+     (weeks 21-24+)       — Return to Run/Jump
+
+       (Phase 0 — "Protection", first 7 days post-injection — is not part of
+        the daily tracker. The program starts at Phase 1 Day 1.)
+
+     Storage keys:
+       prp-start-date              → "YYYY-MM-DD"
+       progress-YYYY-MM-DD         → { exerciseId: true, ... }
+
+     Edit the EXERCISES + DAILY_MAINTENANCE arrays below to customize the
+     program. Each exercise's `phases` array controls which phases it shows
+     up in.
+     ========================================================================= */
+
+  /* ---- Phase metadata (keyed by phase number 1-5) ------------------------ */
+  const PHASES = {
+    1: { num: 1, name: "Isometrics + Foundation",             desc: "Wake the muscles with isometrics and rebuild the foundation." },
+    2: { num: 2, name: "Progressive Load + Hinge Re-education", desc: "Add controlled load and re-learn the hinge pattern." },
+    3: { num: 3, name: "Heavy Slow Resistance + Eccentrics",  desc: "Build tendon-loading strength with slow eccentrics." },
+    4: { num: 4, name: "Power + Plyometrics + Run Prep",      desc: "Reintroduce explosive load and prepare to run." },
+    5: { num: 5, name: "Return to Running and Jumping",       desc: "Graded return to running, jumping, and cutting." },
+  };
+
+  /* ---- Category display labels ------------------------------------------- */
+  const CATEGORY_LABEL = {
+    hamstring:   "Hamstring",
+    glute:       "Glute",
+    fags:        "FAGS / Anterior Hip",
+    foot:        "Foot",
+    mobility:    "Mobility",
+    power:       "Power",
+    run:         "Running",
+    maintenance: "Daily Maintenance",
+  };
+  /* Order in which categories render on the daily screen */
+  const CATEGORY_ORDER = ["hamstring", "glute", "fags", "mobility", "power", "run", "foot"];
+
+  /* ---- Exercise database -------------------------------------------------
+     Each entry:
+       id          unique slug
+       name        display name
+       sets_reps   prescription line
+       phases      [list of phase numbers it appears in]
+       category    one of CATEGORY_ORDER values
+       note        one-line cue
+       search_term YouTube search query
+     ------------------------------------------------------------------------ */
+  const EXERCISES = [
+    // ===== PHASE 1 — Isometrics (dropped at Phase 3) =====
+    { id: "p1-supine-heel-press",      name: "Supine Heel Press Isometric",        sets_reps: "3 × 30-45 sec",            phases: [1,2], category: "hamstring", note: "Press heel into floor, knees bent 90°, zero hip flexion.", search_term: "supine heel press isometric hamstring" },
+    { id: "p1-prone-hip-ext-iso",      name: "Prone Hip Extension Isometric",      sets_reps: "3 × 10 reps (10 sec hold)", phases: [1,2], category: "glute",     note: "Lie face down, squeeze glute, lift leg 2 inches. No forward pressure on towel under hip.", search_term: "prone hip extension isometric" },
+    { id: "p1-side-lying-abd-iso",     name: "Side-Lying Hip Abduction Isometric", sets_reps: "3 × 30 sec",                phases: [1,2], category: "glute",     note: "Left leg on top, raise to neutral, hold.", search_term: "side lying hip abduction isometric" },
+    { id: "p1-standing-wall-iso",      name: "Standing Wall Isometric",            sets_reps: "4 × 30 sec",                phases: [1,2], category: "glute",     note: "Stand sideways to wall, push left hip outward.", search_term: "standing hip abduction wall isometric" },
+
+    // ===== PHASE 1 — FAGS / anterior hip work (continues through program) =====
+    { id: "p1-supine-hipflex-strap",   name: "Supine Hip Flexion with Posterior Strap", sets_reps: "3 × 10 reps",          phases: [1,2,3,4,5], category: "fags", note: "Band around upper thigh, pull toward table while flexing hip. Guides femoral head back.", search_term: "FAGS posterior hip glide exercise" },
+    { id: "p1-psoas-activation",       name: "Psoas Activation Supine",            sets_reps: "3 × 10 reps each",          phases: [1,2,3,4,5], category: "fags", note: "Gently draw knee to chest, no gripping, no anterior pinch.", search_term: "psoas activation supine hip flexion" },
+
+    // ===== PHASE 1 — Foot (continues through program) =====
+    { id: "p1-short-foot",             name: "Short Foot Exercise",                sets_reps: "10 reps × 5 sec hold",      phases: [1,2,3,4,5], category: "foot", note: "Draw ball of foot toward heel without curling toes.", search_term: "short foot exercise intrinsic" },
+    { id: "p1-toe-spread",             name: "Toe Spread and Splay",               sets_reps: "10 reps × 5 sec",           phases: [1,2,3,4,5], category: "foot", note: "Spread all toes wide, hold.", search_term: "toe splay exercise foot" },
+    { id: "p1-towel-scrunches",        name: "Towel Scrunches",                    sets_reps: "3 × 30 sec",                phases: [1,2,3,4,5], category: "foot", note: "Use toes to scrunch a towel on the floor.", search_term: "towel scrunches toe exercise" },
+
+    // ===== PHASE 2 — Add to phase 1 =====
+    { id: "p2-supine-bridge",          name: "Supine Bridge",                      sets_reps: "3 × 15",                    phases: [2,3,4,5], category: "hamstring", note: "Heels down, drive hips up, straight line knees to shoulders.", search_term: "supine glute bridge exercise" },
+    { id: "p2-foot-elev-bridge",       name: "Foot-Elevated Bridge",               sets_reps: "3 × 12",                    phases: [2,3,4,5], category: "hamstring", note: "Same as bridge but heels on a step.", search_term: "foot elevated glute bridge" },
+    { id: "p2-45-hip-ext",             name: "45-Degree Hip Extension",            sets_reps: "3 × 12",                    phases: [2,3,4,5], category: "hamstring", note: "Roman chair, hinge to 45° only, controlled return.", search_term: "45 degree hip extension Roman chair" },
+    { id: "p2-dowel-hinge-drill",      name: "Dowel Rod Hip Hinge Drill",          sets_reps: "3 × 15",                    phases: [2,3,4,5], category: "mobility", note: "Dowel contacts head, mid-back, sacrum. Hinge until rod loses sacrum contact. That's your limit.", search_term: "dowel rod hip hinge drill" },
+    { id: "p2-bw-rdl",                 name: "Bodyweight RDL",                     sets_reps: "3 × 15",                    phases: [2,3,4,5], category: "hamstring", note: "Hip hinge to available depth only. No lumbar rounding.", search_term: "romanian deadlift bodyweight form" },
+    { id: "p2-quad-hip-ext",           name: "Quadruped Hip Extension",            sets_reps: "3 × 12 each",               phases: [2,3,4,5], category: "fags",      note: "Hands and knees, extend leg from hip only, no lumbar arch.", search_term: "quadruped hip extension neutral spine" },
+    { id: "p2-clamshell",              name: "Clamshell with Band",                sets_reps: "3 × 20 each",               phases: [2,3,4,5], category: "glute",     note: "Light band above knees, rotate top knee up, pelvis still.", search_term: "clamshell exercise resistance band" },
+    { id: "p2-standing-abd-band",      name: "Standing Hip Abduction with Band",   sets_reps: "3 × 15 each",               phases: [2,3,4,5], category: "glute",     note: "Band at ankles, lift leg slowly to side.", search_term: "standing hip abduction band" },
+    { id: "p2-single-leg-balance",     name: "Single-Leg Balance",                 sets_reps: "3 × 30 sec each",           phases: [2,3,4,5], category: "glute",     note: "Left leg, soft knee, progress to eyes closed.", search_term: "single leg balance exercise" },
+    { id: "p2-lateral-band-walk",      name: "Lateral Band Walks",                 sets_reps: "3 × 20 steps each way",     phases: [2,3,4,5], category: "glute",     note: "Band at ankles, slight squat, toes forward.", search_term: "lateral band walk exercise" },
+    { id: "p2-single-leg-calf-raise",  name: "Single-Leg Calf Raise",              sets_reps: "3 × 15 each",               phases: [2,3,4,5], category: "foot",      note: "Rise on ball of foot, arch stays up, slow descent.", search_term: "single leg calf raise arch control" },
+    { id: "p2-kb-rdl-light",           name: "Light Kettlebell RDL",               sets_reps: "3 × 10",                    phases: [2,3,4,5], category: "hamstring", note: "8-12kg, same hinge pattern as bodyweight, available depth only.", search_term: "kettlebell RDL form" },
+
+    // ===== PHASE 3 — Heavy slow resistance + eccentrics =====
+    { id: "p3-bb-rdl",                 name: "Romanian Deadlift Barbell",          sets_reps: "3 × 8 (3 sec eccentric)",   phases: [3,4,5],   category: "hamstring", note: "Progressive load, neutral pelvis at all depths, no posterior tilt.", search_term: "barbell romanian deadlift form" },
+    { id: "p3-sl-rdl-r",               name: "Single-Leg RDL — Right (uninjured)", sets_reps: "3 × 8 (5 sec eccentric)",   phases: [3,4,5],   category: "hamstring", note: "Right leg first, weight in opposite hand.", search_term: "single leg RDL form" },
+    { id: "p3-sl-rdl-l",               name: "Single-Leg RDL — Left (injured)",    sets_reps: "3 × 6 (5 sec eccentric)",   phases: [3,4,5],   category: "hamstring", note: "Bodyweight first, add load slowly.", search_term: "single leg RDL progression" },
+    { id: "p3-band-nordic",            name: "Band-Assisted Nordic Curl",          sets_reps: "2 × 5-8",                   phases: [3,4,5],   category: "hamstring", note: "Band at hips for assist, lower body forward from kneel.", search_term: "band assisted nordic curl" },
+    { id: "p3-leg-curl",               name: "Leg Curl Machine",                   sets_reps: "3 × 12 (3 sec eccentric)",  phases: [3,4,5],   category: "hamstring", note: "Full range, slow eccentric.", search_term: "leg curl machine eccentric" },
+    { id: "p3-hip-thrust-bb",          name: "Hip Thrust Barbell",                 sets_reps: "3 × 10-12",                 phases: [3,4,5],   category: "glute",     note: "Shoulders on bench, full hip extension, squeeze at top.", search_term: "barbell hip thrust form" },
+    { id: "p3-sl-abd-weighted",        name: "Side-Lying Hip Abduction Weighted",  sets_reps: "3 × 20",                    phases: [3,4,5],   category: "glute",     note: "Ankle weight, full abduction.", search_term: "side lying hip abduction ankle weight" },
+    { id: "p3-lateral-step-up",        name: "Lateral Step-Up",                    sets_reps: "3 × 12 left lead",          phases: [3,4,5],   category: "glute",     note: "Step up sideways, left leg leads, control descent.", search_term: "lateral step up exercise" },
+    { id: "p3-sl-squat-box",           name: "Single-Leg Squat to Box",            sets_reps: "3 × 10 each",               phases: [3,4,5],   category: "glute",     note: "Lower onto box on one leg, pause, stand.", search_term: "single leg squat to box" },
+    { id: "p3-copenhagen",             name: "Copenhagen Adduction Plank",         sets_reps: "3 × 10 each",               phases: [3,4,5],   category: "glute",     note: "Side plank, top foot on bench, lift lower leg.", search_term: "copenhagen plank exercise" },
+
+    // ===== PHASE 4 — Power + plyo + run prep =====
+    { id: "p4-box-jump",               name: "Box Jump Bilateral",                 sets_reps: "2 × 5",                     phases: [4,5],     category: "power",     note: "Jump onto box, soft landing, step down.", search_term: "box jump landing technique" },
+    { id: "p4-squat-jump",             name: "Squat Jump",                         sets_reps: "2 × 5",                     phases: [4,5],     category: "power",     note: "Squat and explode up, soft landing.", search_term: "squat jump form" },
+    { id: "p4-banded-osc-bridge",      name: "Banded Oscillatory Bridge",          sets_reps: "3 × 15-20",                 phases: [4,5],     category: "power",     note: "Rapid rhythmic hip extension pulses against band.", search_term: "banded hip thrust oscillation" },
+    { id: "p4-a-skip",                 name: "A-Skip Drill",                       sets_reps: "2 × 20 meters",             phases: [4,5],     category: "run",       note: "Exaggerated march with high knee drive.", search_term: "A skip running drill" },
+    { id: "p4-walk-run",               name: "Walk-Run Intervals",                 sets_reps: "15-20 min",                 phases: [4],       category: "run",       note: "Walk 2 min, jog 1 min. Pain ≤ 2/10.", search_term: "walk run interval beginner" },
+
+    // ===== PHASE 5 — Return to running and jumping =====
+    { id: "p5-progressive-run",        name: "Progressive Run",                    sets_reps: "Per plan",                  phases: [5],       category: "run",       note: "Add 10% distance/week max.", search_term: "running form beginners" },
+    { id: "p5-cadence-run",            name: "Cadence Running 170-175 BPM",        sets_reps: "Per session",               phases: [5],       category: "run",       note: "Use metronome app, land foot under hip.", search_term: "running cadence metronome" },
+    { id: "p5-lateral-agility",        name: "Lateral Agility Drills",             sets_reps: "2 × 20 meters each",        phases: [5],       category: "run",       note: "Shuffles, lateral bounds, cutting.", search_term: "lateral shuffle agility drill" },
+    { id: "p5-acceleration",           name: "Acceleration Drills",                sets_reps: "4 × 20 meters",             phases: [5],       category: "run",       note: "70% effort max, flat ground.", search_term: "acceleration sprint drill" },
+    { id: "p5-full-depth-rdl",         name: "Full-Depth Barbell RDL",             sets_reps: "3 × 8",                     phases: [5],       category: "hamstring", note: "Working weight, full range, maintaining all form cues.", search_term: "barbell RDL full depth" },
+  ];
+
+  /* ---- Daily maintenance (always shown, Phases 1–5) ---------------------- */
+  const DAILY_MAINTENANCE = [
+    { id: "m-dowel-hinge",   name: "Dowel Rod Hip Hinge",      sets_reps: "15 reps",              note: "Re-groove the hinge pattern daily.",                search_term: "dowel rod hip hinge drill" },
+    { id: "m-hipflex-stretch", name: "Hip Flexor Stretch",     sets_reps: "60 sec per side",      note: "Kneeling lunge, posterior pelvic tilt.",            search_term: "kneeling hip flexor stretch" },
+    { id: "m-thoracic-roll", name: "Thoracic Foam Roller",     sets_reps: "2 min",                note: "Mid-back extension over roller.",                   search_term: "thoracic foam roller extension" },
+    { id: "m-90-90",         name: "90/90 Hip Rotations",      sets_reps: "10 reps each way",     note: "Seated, rotate between internal and external rotation.", search_term: "90 90 hip rotation exercise" },
+    { id: "m-short-foot",    name: "Short Foot Exercise",      sets_reps: "10 reps × 5 sec",      note: "Daily for life.",                                   search_term: "short foot exercise" },
+    { id: "m-toe-splay",     name: "Toe Splay",                sets_reps: "10 reps × 5 sec",      note: "Daily for life.",                                   search_term: "toe splay exercise" },
+  ];
+
+  /* =========================================================================
+     STORAGE HELPERS
+     ========================================================================= */
+  const DEFAULT_START_DATE = "2026-05-16";
+  const START_DATE_KEY = "prp-start-date";
+
+  function getStartDate() {
+    let v = localStorage.getItem(START_DATE_KEY);
+    if (!v) {
+      v = DEFAULT_START_DATE;
+      localStorage.setItem(START_DATE_KEY, v);
+    }
+    return v;
+  }
+  function setStartDate(dateStr) {
+    localStorage.setItem(START_DATE_KEY, dateStr);
+  }
+
+  /* Per-day progress is keyed by today's local calendar date. Auto-resets
+     because tomorrow uses a different key. */
+  function todayProgressKey() {
+    return "progress-" + ymd(new Date());
+  }
+  function loadProgress() {
+    try {
+      return JSON.parse(localStorage.getItem(todayProgressKey()) || "{}");
+    } catch { return {}; }
+  }
+  function saveProgress(obj) {
+    localStorage.setItem(todayProgressKey(), JSON.stringify(obj));
+  }
+
+  /* =========================================================================
+     DATE + PHASE CALCULATION
+     ========================================================================= */
+
+  /* Local-midnight Date from a "YYYY-MM-DD" string. Avoids UTC drift. */
+  function parseYMD(str) {
+    const [y, m, d] = str.split("-").map(Number);
+    return new Date(y, m - 1, d);
+  }
+  function ymd(date) {
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, "0");
+    const d = String(date.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+  }
+
+  /* Whole days between two dates, ignoring DST/time-of-day. */
+  function daysBetween(a, b) {
+    const a0 = new Date(a.getFullYear(), a.getMonth(), a.getDate());
+    const b0 = new Date(b.getFullYear(), b.getMonth(), b.getDate());
+    return Math.floor((b0 - a0) / 86400000);
+  }
+
+  function getDaysSinceStart() {
+    return daysBetween(parseYMD(getStartDate()), new Date());
+  }
+
+  /* Phase boundaries — see top-of-script comment. */
+  function getPhaseForDay(d) {
+    if (d < 28)  return 1;        // covers days before start too (d < 0)
+    if (d < 56)  return 2;
+    if (d < 112) return 3;
+    if (d < 140) return 4;
+    return 5;
+  }
+
+  /* First day (daysSinceStart value) of each phase — used for the "you've
+     entered Phase X" banner. */
+  const PHASE_START_DAY = { 1: 0, 2: 28, 3: 56, 4: 112, 5: 140 };
+
+  function getWeek(d) {
+    return Math.max(1, Math.floor(d / 7) + 1);
+  }
+
+  /* =========================================================================
+     RENDERING
+     ========================================================================= */
+
+  function ytUrl(searchTerm) {
+    return "https://www.youtube.com/results?search_query=" + encodeURIComponent(searchTerm);
+  }
+
+  /* Inline play-triangle SVG used as the video icon on each row. */
+  const PLAY_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
+  /* Inline checkmark shown when a row is completed. */
+  const CHECK_SVG = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#0a0a0a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+
+  function exerciseRowHTML(ex, done) {
+    return `
+      <div class="exercise${done ? " done" : ""}" data-id="${ex.id}" role="button" tabindex="0" aria-pressed="${done}">
+        <div class="ex-check" aria-hidden="true">${CHECK_SVG}</div>
+        <div class="ex-body">
+          <div class="ex-name">${escapeHtml(ex.name)}</div>
+          <div class="ex-sets">${escapeHtml(ex.sets_reps)}</div>
+          <div class="ex-note">${escapeHtml(ex.note)}</div>
+        </div>
+        <a class="ex-video" href="${ytUrl(ex.search_term)}" target="_blank" rel="noopener noreferrer" aria-label="Video search for ${escapeHtml(ex.name)}" onclick="event.stopPropagation()">${PLAY_SVG}</a>
+      </div>`;
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, c => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[c]));
+  }
+
+  /* Pick today's exercises for the current phase, grouped by category in
+     CATEGORY_ORDER. Daily maintenance is appended separately by the renderer. */
+  function exercisesForPhase(phase) {
+    const list = EXERCISES.filter(ex => ex.phases.includes(phase));
+    const groups = {};
+    for (const ex of list) {
+      if (!groups[ex.category]) groups[ex.category] = [];
+      groups[ex.category].push(ex);
+    }
+    return groups;
+  }
+
+  function render() {
+    const startDate = getStartDate();
+    const daysSince = getDaysSinceStart();
+    const phase     = getPhaseForDay(daysSince);
+    const week      = getWeek(daysSince);
+    const weekCapped = Math.min(week, 24);
+    const phaseInfo = PHASES[phase];
+    const progress  = loadProgress();
+    const today     = new Date();
+
+    /* --- Header status card --- */
+    document.getElementById("today-date").textContent =
+      today.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+    document.getElementById("phase-line").textContent = `Phase ${phase} — ${phaseInfo.name}`;
+    document.getElementById("week-line").textContent =
+      daysSince < 0
+        ? `Program starts in ${-daysSince} day${daysSince === -1 ? "" : "s"}`
+        : `Week ${weekCapped} of 24 · Day ${daysSince + 1}`;
+    document.getElementById("week-fill").style.width = `${Math.min(100, (weekCapped / 24) * 100)}%`;
+
+    /* --- Phase transition banner (first day of a new phase) --- */
+    const banner = document.getElementById("phase-banner");
+    if (daysSince >= 0 && PHASE_START_DAY[phase] === daysSince) {
+      banner.hidden = false;
+      banner.innerHTML =
+        `<b>You've entered Phase ${phase} — ${escapeHtml(phaseInfo.name)}.</b>` +
+        `<div class="phase-banner-desc">${escapeHtml(phaseInfo.desc)}</div>`;
+    } else {
+      banner.hidden = true;
+      banner.innerHTML = "";
+    }
+
+    /* --- Exercise list --- */
+    const list = document.getElementById("exercise-list");
+    const progressCount = document.getElementById("progress-count");
+
+    /* Phases 1–5 — checkboxes grouped by category, then maintenance. */
+    const groups = exercisesForPhase(phase);
+    let total = 0;
+    let done  = 0;
+
+    let html = "";
+    for (const cat of CATEGORY_ORDER) {
+      const items = groups[cat];
+      if (!items || items.length === 0) continue;
+      html += `<h2 class="category-header">${escapeHtml(CATEGORY_LABEL[cat] || cat)}</h2>`;
+      for (const ex of items) {
+        const isDone = !!progress[ex.id];
+        if (isDone) done++;
+        total++;
+        html += exerciseRowHTML(ex, isDone);
+      }
+    }
+
+    /* Daily maintenance counts toward the daily total. */
+    html += renderMaintenanceHTML(progress, (isDone) => {
+      total++;
+      if (isDone) done++;
+    });
+
+    progressCount.hidden = false;
+    progressCount.innerHTML = `<b>${done} / ${total}</b> exercises completed today`;
+
+    list.innerHTML = html;
+    attachRowHandlers();
+  }
+
+  /* renderMaintenanceHTML — tallies into the daily count via the counters
+     callback. Always rendered (Phases 1–5). */
+  function renderMaintenanceHTML(progress, counters) {
+    let html = `<h2 class="category-header maintenance">${escapeHtml(CATEGORY_LABEL.maintenance)}</h2>`;
+    for (const ex of DAILY_MAINTENANCE) {
+      const isDone = !!progress[ex.id];
+      if (counters) counters(isDone);
+      html += exerciseRowHTML(ex, isDone);
+    }
+    return html;
+  }
+
+  /* =========================================================================
+     EVENT WIRING
+     ========================================================================= */
+
+  function attachRowHandlers() {
+    document.querySelectorAll(".exercise").forEach(row => {
+      row.addEventListener("click", onRowClick);
+      row.addEventListener("keydown", e => {
+        if (e.key === " " || e.key === "Enter") { e.preventDefault(); onRowClick.call(row, e); }
+      });
+    });
+  }
+
+  function onRowClick(e) {
+    /* Don't toggle when the user taps the YouTube link itself. */
+    if (e.target.closest(".ex-video")) return;
+    const id = this.dataset.id;
+    const progress = loadProgress();
+    if (progress[id]) {
+      delete progress[id];
+    } else {
+      progress[id] = true;
+    }
+    saveProgress(progress);
+    render();
+  }
+
+  /* Settings modal */
+  const settingsBtn  = document.getElementById("settings-btn");
+  const settingsModal= document.getElementById("settings-modal");
+  const startInput   = document.getElementById("start-date-input");
+  const saveBtn      = document.getElementById("save-settings");
+  const cancelBtn    = document.getElementById("cancel-settings");
+
+  settingsBtn.addEventListener("click", () => {
+    startInput.value = getStartDate();
+    settingsModal.hidden = false;
+  });
+  cancelBtn.addEventListener("click", () => { settingsModal.hidden = true; });
+  saveBtn.addEventListener("click", () => {
+    const v = startInput.value;
+    if (v && /^\d{4}-\d{2}-\d{2}$/.test(v)) {
+      setStartDate(v);
+    }
+    settingsModal.hidden = true;
+    render();
+  });
+  settingsModal.addEventListener("click", (e) => {
+    if (e.target === settingsModal) settingsModal.hidden = true;
+  });
+
+  /* =========================================================================
+     INIT
+     ========================================================================= */
+  getStartDate();  // ensure default is written
+  render();
+
+  /* Re-render if the tab is left open across midnight or restored from bfcache. */
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) render(); });
+  window.addEventListener("pageshow", render);
+  </script>
+</body>
+</html>
